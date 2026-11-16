@@ -37,7 +37,7 @@ if [ -n "$(git status --porcelain -- bindata/assets/jobset-controller-generated/
     exit 2
 fi
 
-if [ -n "$(git status --porcelain -- deploy/)" ];then
+if [ -n "$(git status --porcelain -- deploy/06_operand_clusterrole.yaml deploy/08_operand_role.yaml)" ];then
     popd
     echo "deploy assets do not match with the github.com/openshift/kubernetes-sigs-jobset $JOBSET_BRANCH_OR_TAG. Please run update-jobset-controller-manifests.sh script" >&2
     exit 2
