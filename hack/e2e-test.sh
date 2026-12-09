@@ -42,13 +42,19 @@ if [ -z "$OPERATOR_IMAGE" ]; then
 fi
 
 OPERAND_CLONE_PATH=""
+OPERATOR_RECONCILIATION_PAUSED="false"
 
 GINKGO_JUNIT_OPTS=""
+GINKGO_JUNIT_OPTS_CUSTOMCONFIGS=""
 if [ -n "${ARTIFACT_DIR}" ]; then
   GINKGO_JUNIT_OPTS="--junit-report=${ARTIFACT_DIR}/junit_report.xml"
+  GINKGO_JUNIT_OPTS_CUSTOMCONFIGS="--junit-report=${ARTIFACT_DIR}/junit_report_customconfigs.xml"
 fi
 
 cleanup() {
+  if [ "${OPERATOR_RECONCILIATION_PAUSED}" == "true" ]; then
+    resume_operator_reconciliation || true
+  fi
   if [ -n "$OPERAND_CLONE_PATH" ]; then
     rm -rf "${OPERAND_CLONE_PATH}"
   fi
@@ -88,6 +94,19 @@ function deploy_jobset_operator {
   oc wait deployment jobset-controller-manager -n openshift-jobset-operator --for=condition=Available --timeout=5m
 }
 
+function pause_operator_reconciliation {
+  echo "Pausing jobset-operator reconciliation (managementState: Unmanaged)"
+  oc patch jobsetoperator.operator.openshift.io cluster --type=merge -p '{"spec":{"managementState":"Unmanaged"}}'
+  OPERATOR_RECONCILIATION_PAUSED="true"
+}
+
+function resume_operator_reconciliation {
+  echo "Resuming jobset-operator reconciliation (managementState: Managed)"
+  oc patch jobsetoperator.operator.openshift.io cluster --type=merge -p '{"spec":{"managementState":"Managed"}}'
+  OPERATOR_RECONCILIATION_PAUSED="false"
+  oc -n openshift-jobset-operator wait deployment/jobset-operator --for=condition=Available --timeout=5m
+}
+
 function run_e2e_operand_tests() {
   echo "Running e2e tests for operand"
   OPERAND_CLONE_PATH="$(mktemp -d)"
@@ -104,7 +123,17 @@ function run_e2e_operand_tests() {
       export PATH=${OPERAND_CLONE_PATH}/go/bin:$PATH
     fi
   popd
-  NAMESPACE=openshift-jobset-operator $GINKGO ${GINKGO_JUNIT_OPTS} -v /"${OPERAND_CLONE_PATH}"/test/e2e/...
+  # Default suite runs against the operator-managed (shipped) configuration.
+  NAMESPACE=openshift-jobset-operator $GINKGO ${GINKGO_JUNIT_OPTS} -v "${OPERAND_CLONE_PATH}/test/e2e"
+
+  # The customconfigs suite enables alpha feature gates (InPlaceRestart, RestartJob,
+  # ExecutionAttemptsTracking) by patching the jobset-manager-config configmap and
+  # restarting the operand deployment, and restores the configuration in AfterSuite.
+  # Pause the operator reconciliation around this suite so it does not revert
+  # those temporary changes back to the defaults.
+  pause_operator_reconciliation
+  NAMESPACE=openshift-jobset-operator $GINKGO ${GINKGO_JUNIT_OPTS_CUSTOMCONFIGS} -v "${OPERAND_CLONE_PATH}/test/e2e/customconfigs/..."
+  resume_operator_reconciliation
 }
 
 cert_manager_deploy
