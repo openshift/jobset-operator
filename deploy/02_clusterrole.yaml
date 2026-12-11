@@ -39,20 +39,41 @@ rules:
       - list
       - watch
   # operand resources
+  # The JobSet webhook configurations are pre-created at install time
+  # (deploy/13_mutatingwebhookconfiguration.yaml and
+  # deploy/14_validatingwebhookconfiguration.yaml), so the operator only
+  # needs to reconcile the two JobSet-owned ones. create is intentionally
+  # not granted because RBAC cannot constrain it with resourceNames.
   - apiGroups:
       - admissionregistration.k8s.io
     resources:
       - mutatingwebhookconfigurations
       - validatingwebhookconfigurations
     verbs:
-      - create
-      - delete
-      - deletecollection
-      - get
       - list
-      - patch
-      - update
       - watch
+  - apiGroups:
+      - admissionregistration.k8s.io
+    resources:
+      - mutatingwebhookconfigurations
+    resourceNames:
+      - jobset-mutating-webhook-configuration
+    verbs:
+      - get
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - admissionregistration.k8s.io
+    resources:
+      - validatingwebhookconfigurations
+    resourceNames:
+      - jobset-validating-webhook-configuration
+    verbs:
+      - get
+      - update
+      - patch
+      - delete
   - apiGroups:
       - apiextensions.k8s.io
     resources:
