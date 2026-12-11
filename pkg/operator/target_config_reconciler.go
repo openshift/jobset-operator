@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"sigs.k8s.io/yaml"
+
 	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -142,6 +144,16 @@ func (t *TargetConfigReconciler) sync(ctx context.Context, syncCtx factory.SyncC
 		return fmt.Errorf("could not parse server version: %v", err)
 	}
 
+	// The JobSet workload-aware scheduling integration is a tech preview
+	// feature that requires the Kubernetes Workload-Aware Scheduling APIs
+	// (scheduling.k8s.io) to be served by the API server. Only OpenShift 5.1+
+	// TP clusters serve those APIs; enable the operand feature gate solely
+	// when the cluster can serve them.
+	workloadAwareSchedulingAPIEnabled, err := isWorkloadAwareSchedulingAPIAvailable(t.discoveryClient)
+	if err != nil {
+		return fmt.Errorf("unable to check if the Workload-Aware Scheduling APIs are available: %v", err)
+	}
+
 	jobSetOperator, err := t.jobSetOperatorsLister.Get(operatorclient.OperatorConfigName)
 	if err != nil {
 		return fmt.Errorf("unable to get operator configuration %s/%s: %v", t.operatorNamespace, operatorclient.OperatorConfigName, err)
@@ -214,7 +226,7 @@ func (t *TargetConfigReconciler) sync(ctx context.Context, syncCtx factory.SyncC
 		return err
 	}
 
-	configMap, _, err := t.manageConfigMap(ctx, ownerReference)
+	configMap, _, err := t.manageConfigMap(ctx, ownerReference, workloadAwareSchedulingAPIEnabled)
 	if err != nil {
 		return err
 	}
@@ -454,8 +466,15 @@ func (t *TargetConfigReconciler) manageServiceMonitor(ctx context.Context, owner
 	return ApplyServiceMonitor(ctx, t.dynamicClient, t.eventRecorder, servicemonitor, t.resourceCache)
 }
 
-func (t *TargetConfigReconciler) manageConfigMap(ctx context.Context, ownerReference metav1.OwnerReference) (*corev1.ConfigMap, bool, error) {
+func (t *TargetConfigReconciler) manageConfigMap(ctx context.Context, ownerReference metav1.OwnerReference, workloadAwareSchedulingAPIEnabled bool) (*corev1.ConfigMap, bool, error) {
 	configData := bindata.MustAsset("assets/jobset-controller-config/config.yaml")
+	if workloadAwareSchedulingAPIEnabled {
+		var err error
+		configData, err = enableWorkloadAwareSchedulingFeatureGate(configData)
+		if err != nil {
+			return nil, false, fmt.Errorf("failed to render operand config with the JobSetWorkloadAwareSchedulingAPI feature gate enabled: %w", err)
+		}
+	}
 	configMap := resourceread.ReadConfigMapV1OrDie(bindata.MustAsset("assets/jobset-controller/config.yaml"))
 	configMap.Namespace = t.operatorNamespace
 	configMap.OwnerReferences = []metav1.OwnerReference{ownerReference}
@@ -523,6 +542,54 @@ func (t *TargetConfigReconciler) manageDeployment(ctx context.Context, jobSetOpe
 		t.eventRecorder,
 		required,
 		resourcemerge.ExpectedDeploymentGeneration(required, jobSetOperator.Status.Generations))
+}
+
+// isWorkloadAwareSchedulingAPIAvailable reports whether the cluster serves
+// the Kubernetes Workload-Aware Scheduling (WAS) APIs that the operand's
+// JobSetWorkloadAwareSchedulingAPI feature gate integrates with. The WAS APIs
+// (scheduling.k8s.io/v1beta1) are served only on tech preview clusters
+// (OpenShift 5.1 and greater); on all other clusters the feature gate stays
+// disabled so that JobSet specs setting .spec.scheduling keep being rejected
+// by admission.
+func isWorkloadAwareSchedulingAPIAvailable(discoveryClient discovery.DiscoveryInterface) (bool, error) {
+	apiResourceList, err := discoveryClient.ServerResourcesForGroupVersion("scheduling.k8s.io/v1beta1")
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return false, nil
+		}
+		return false, err
+	}
+	foundKinds := map[string]bool{}
+	for _, apiResource := range apiResourceList.APIResources {
+		foundKinds[apiResource.Kind] = true
+	}
+	for _, kind := range []string{"Workload", "PodGroup"} {
+		if !foundKinds[kind] {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// enableWorkloadAwareSchedulingFeatureGate renders the operand Configuration
+// with the JobSetWorkloadAwareSchedulingAPI feature gate enabled.
+func enableWorkloadAwareSchedulingFeatureGate(configData []byte) ([]byte, error) {
+	config := map[string]interface{}{}
+	if err := yaml.Unmarshal(configData, &config); err != nil {
+		return nil, fmt.Errorf("failed to parse operand configuration: %w", err)
+	}
+	featureGates, _ := config["featureGates"].(map[string]interface{})
+	if featureGates == nil {
+		featureGates = map[string]interface{}{}
+	}
+	featureGates["JobSetWorkloadAwareSchedulingAPI"] = true
+	config["featureGates"] = featureGates
+
+	rendered, err := yaml.Marshal(config)
+	if err != nil {
+		return nil, fmt.Errorf("failed to render operand configuration: %w", err)
+	}
+	return rendered, nil
 }
 
 func constructAvailableCondition(getDeploymentErr error, deployment *appsv1.Deployment) operatorv1.OperatorCondition {

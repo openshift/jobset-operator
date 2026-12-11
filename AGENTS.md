@@ -16,6 +16,7 @@ make lint                     # Run linting
 make test-unit               # Run unit tests
 make test-e2e                # Run e2e tests (requires OPERATOR_IMAGE and RELATED_IMAGE_OPERAND_IMAGE)
 make test-e2e-operand        # Run operand e2e tests (JobSet controller tests)
+make test-e2e-operand-scheduling  # Run operand WAS e2e tests (requires an OpenShift 5.1+ TP cluster serving scheduling.k8s.io/v1beta1)
 
 # Code Generation
 make generate                # Regenerate all code
@@ -835,6 +836,7 @@ export OPERATOR_IMAGE=quay.io/user/jobset-operator:tag
 export RELATED_IMAGE_OPERAND_IMAGE=quay.io/user/jobset:tag
 make test-e2e           # Operator e2e tests
 make test-e2e-operand   # Operand e2e tests (JobSet controller)
+make test-e2e-operand-scheduling  # Operand WAS e2e tests (TP clusters only)
 ```
 
 ### Operand Tests
@@ -845,7 +847,14 @@ The operand (JobSet controller) has its own test suite in the upstream repo.
 make test-e2e-operand
 ```
 
-This runs the upstream JobSet test suite against the deployed controller.
+This runs the upstream JobSet test suite against the deployed controller. Like upstream's default e2e path, it excludes the Workload-Aware Scheduling suite (`./test/e2e/scheduling/...`).
+
+**Running Scheduling (WAS) Operand Tests**:
+```bash
+make test-e2e-operand-scheduling
+```
+
+This runs `./test/e2e/scheduling/...` from the operand repo against the deployed operator. It requires a cluster that serves the `scheduling.k8s.io/v1beta1` APIs (an OpenShift 5.1+ Tech Preview cluster with the `GenericWorkload` feature gate on the API server and `--runtime-config=scheduling.k8s.io/v1beta1=true`). The target fails fast if the cluster does not serve the WAS APIs, and verifies that the operator enabled the `JobSetWorkloadAwareSchedulingAPI` gate in the operand configuration before running the tests.
 
 ## Constants Reference
 

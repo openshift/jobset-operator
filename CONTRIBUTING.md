@@ -483,6 +483,41 @@ These tests verify the JobSet controller functionality:
 make test-e2e-operand
 ```
 
+##### Operand Workload-Aware Scheduling E2E Tests
+
+These tests exercise the JobSet Workload-Aware Scheduling integration
+(`jobset.spec.scheduling`, `Workload`/`PodGroup` creation):
+
+```bash
+# Run operand scheduling e2e tests (from upstream)
+make test-e2e-operand-scheduling
+```
+
+This requires a cluster that serves the `scheduling.k8s.io/v1beta1` APIs, i.e.
+an OpenShift 5.1+ Tech Preview cluster with the `GenericWorkload` feature gate
+on the API server and `--runtime-config=scheduling.k8s.io/v1beta1=true`. The
+target checks this before deploying anything, and additionally verifies that
+the operator enabled the `JobSetWorkloadAwareSchedulingAPI` feature gate in the
+operand configuration (see `hack/e2e-test.sh`, `REQUIRE_WAS_APIS`). `make
+test-e2e-operand` deliberately excludes the scheduling suite, mirroring the
+upstream default e2e path. On a WAS-enabled cluster the operator enables the
+gate automatically once it detects the APIs, so no manual operand
+configuration is needed.
+
+Both the cert-manager installation and the jobset operator/operand deployment
+performed by `hack/e2e-test.sh` can be skipped by setting
+`INSTALL_CERT_MANAGER=false` and/or `DEPLOY_JOBSET_OPERATOR=false` (both
+default to `true`). For example, use `INSTALL_CERT_MANAGER=false` when
+cert-manager is already installed and managed by the cert-manager-operator,
+and `DEPLOY_JOBSET_OPERATOR=false` when a prior CI step already deployed the
+operator.
+
+The `test-e2e-operand-scheduling` target additionally skips two specs that
+cannot pass in this environment via `OPERAND_TEST_SKIP` (a regex passed to
+`ginkgo --skip`): the preemption spec requires a Ready untainted node with
+enough free CPU for the preemption gang, and the elastic-parallelism spec
+requires the `ElasticJobSet` feature gate, which the operator does not enable.
+
 #### Manual Testing Examples
 
 ##### Test 1: Create a Simple JobSet
