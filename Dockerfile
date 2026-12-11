@@ -1,4 +1,4 @@
-FROM registry.redhat.io/openshift/golang-builder:golang-builder-v1.26-rhel9 as builder
+FROM registry.redhat.io/openshift/golang-builder:golang-builder-v1.27-rhel9 as builder
 WORKDIR /go/src/github.com/openshift/jobset-operator
 COPY . .
 
