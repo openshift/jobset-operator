@@ -6,15 +6,6 @@ rules:
 - apiGroups:
     - ""
   resources:
-    - events
-  verbs:
-    - create
-    - patch
-    - update
-    - watch
-- apiGroups:
-    - ""
-  resources:
     - nodes
   verbs:
     - get
@@ -53,15 +44,41 @@ rules:
     - update
     - watch
 - apiGroups:
+    - ""
+    - events.k8s.io
+  resources:
+    - events
+  verbs:
+    - create
+    - patch
+    - update
+    - watch
+- apiGroups:
+    - admissionregistration.k8s.io
+  resourceNames:
+    - jobset-mutating-webhook-configuration
+  resources:
+    - mutatingwebhookconfigurations
+  verbs:
+    - get
+    - update
+- apiGroups:
     - admissionregistration.k8s.io
   resources:
     - mutatingwebhookconfigurations
     - validatingwebhookconfigurations
   verbs:
-    - get
     - list
-    - update
     - watch
+- apiGroups:
+    - admissionregistration.k8s.io
+  resourceNames:
+    - jobset-validating-webhook-configuration
+  resources:
+    - validatingwebhookconfigurations
+  verbs:
+    - get
+    - update
 - apiGroups:
     - batch
   resources:
@@ -108,6 +125,19 @@ rules:
     - get
     - patch
     - update
+- apiGroups:
+    - scheduling.k8s.io
+  resources:
+    - podgroups
+    - workloads
+  verbs:
+    - create
+    - delete
+    - get
+    - list
+    - patch
+    - update
+    - watch
 - nonResourceURLs:
     - /metrics
   verbs:
