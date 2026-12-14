@@ -3,7 +3,7 @@
 Each OCP version we support will have a dir under fbc/, i.e. fbc/v4.18.  The directories will include:
 - a container file for the fbc image
 - a catalog template file
-- a catalog/jobset-operator dir with the actual fbc fragment
+- a catalog/job-set dir with the actual fbc fragment
 
 On release of a new JobSet Operator, the template files for each supported OCP version will need additional entries for the new images in the appropriate channels.  Then the fragement will need to be regenerated with the following command:
 
