@@ -47,9 +47,31 @@ test-e2e:
 	go test -v -timeout 30m ./test/e2e/...
 .PHONY: test-e2e
 
+# Runs the upstream operand e2e tests against the deployed operator.
+# Excludes the Workload-Aware Scheduling suite, see test-e2e-operand-scheduling.
 test-e2e-operand: ginkgo
 	RUN_OPERAND_TEST=true GINKGO=$(GINKGO) hack/e2e-test.sh
 .PHONY: test-e2e-operand
+
+# Runs the upstream operand's Workload-Aware Scheduling e2e tests
+# (./test/e2e/scheduling/...) against the deployed operator.
+# Requires a cluster that serves the scheduling.k8s.io/v1beta1 APIs, i.e. an
+# OpenShift 5.1+ Tech Preview cluster with the GenericWorkload feature gate on
+# the API server and --runtime-config=scheduling.k8s.io/v1beta1=true.
+# The operator enables the JobSetWorkloadAwareSchedulingAPI operand feature gate
+# automatically when it detects the WAS APIs; this target verifies that and runs
+# the scheduling suite.
+# Set INSTALL_CERT_MANAGER=false to skip installing cert-manager (e.g. when it is
+# already managed by the cert-manager-operator) and DEPLOY_JOBSET_OPERATOR=false
+# to skip deploying the operator/operand (e.g. when a prior CI step deployed
+# them). Both default to true.
+# Skips two specs that cannot pass here: the preemption spec needs a Ready
+# untainted node with enough free CPU for the preemption gang (this CI cluster's
+# nodes are too small), and the elastic-parallelism spec needs the ElasticJobSet
+# feature gate, which the operator does not enable.
+test-e2e-operand-scheduling: ginkgo
+	RUN_OPERAND_TEST=true REQUIRE_WAS_APIS=true OPERAND_TEST_PATH="./test/e2e/scheduling/..." OPERAND_TEST_SKIP="preempt low-priority JobSet|patch Gang minCount" GINKGO=$(GINKGO) hack/e2e-test.sh
+.PHONY: test-e2e-operand-scheduling
 
 regen-crd:
 	go build -o _output/tools/bin/controller-gen ./vendor/sigs.k8s.io/controller-tools/cmd/controller-gen
