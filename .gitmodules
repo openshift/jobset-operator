@@ -1,0 +1,4 @@
+[submodule "upstream/jobset/src"]
+	path = upstream/jobset/src
+	url = https://github.com/kubernetes-sigs/jobset.git
+	branch = main

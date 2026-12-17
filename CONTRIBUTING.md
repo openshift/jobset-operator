@@ -320,25 +320,16 @@ podman push quay.io/${QUAY_USER}/jobset-operator:${IMAGE_TAG}
 
 #### Step 4: Build and Push the Operand Image
 
-The operand is the JobSet controller from the OpenShift fork.
+The operand is the JobSet controller, built from the `upstream/jobset/src`
+submodule (plus any patches in `upstream/jobset/patch/`).
 
 ```bash
-# Clone the operand repo
-mkdir -p $HOME/go/src/sigs.k8s.io
-cd $HOME/go/src/sigs.k8s.io
-git clone https://github.com/openshift/kubernetes-sigs-jobset
-cd kubernetes-sigs-jobset
+# From the jobset-operator repo root
+git submodule update --init upstream/jobset/src
 
-# Check out the version from operand-git-ref
-OPERAND_VERSION=$(cat <path-to-jobset-operator>/operand-git-ref)
-git checkout ${OPERAND_VERSION}
-
-# Build and push
-podman build -t quay.io/${QUAY_USER}/jobset:${IMAGE_TAG} .
+# Build and push (Dockerfile.ci.jobset for CI base images, Dockerfile.jobset for Konflux/production)
+podman build -f Dockerfile.ci.jobset -t quay.io/${QUAY_USER}/jobset:${IMAGE_TAG} .
 podman push quay.io/${QUAY_USER}/jobset:${IMAGE_TAG}
-
-# Return to operator directory
-cd <path-to-jobset-operator>
 ```
 
 #### Step 5: Update Deployment Manifests
@@ -532,7 +523,7 @@ Run `make generate` after changing:
 1. **API Types**: `pkg/apis/openshiftoperator/v1/types_jobsetoperator.go`
    - Regenerates: CRD, deepcopy, defaults, clients, informers
 
-2. **Operand Version**: `operand-git-ref`
+2. **Operand Version**: the `upstream/jobset/src` submodule (`make submodule-workflow`)
    - Regenerates: Upstream manifests in `bindata/assets/jobset-controller-generated/`
 
 3. **Adding New Resources**: New files in `bindata/assets/`
