@@ -17,29 +17,25 @@ set -o nounset
 set -o pipefail
 
 SCRIPT_ROOT="$(realpath "$(dirname "$(readlink -f "$0")")"/..)"
-TMP_DIR=$(mktemp -d)
+export JOBSET_CONTROLLER_DIR="${JOBSET_CONTROLLER_DIR:-${SCRIPT_ROOT}/upstream/jobset/src}"
 
-JOBSET_REPO_URL="https://github.com/openshift/kubernetes-sigs-jobset.git"
-export JOBSET_BRANCH_OR_TAG="${JOBSET_BRANCH_OR_TAG:-$(cat "${SCRIPT_ROOT}/operand-git-ref")}"
-export JOBSET_CONTROLLER_DIR="${JOBSET_CONTROLLER_DIR:-${TMP_DIR}/go/src/sigs.k8s.io/jobset}"
-
-git clone --branch "$JOBSET_BRANCH_OR_TAG" "$JOBSET_REPO_URL" "$JOBSET_CONTROLLER_DIR"
+if [ ! -f "${JOBSET_CONTROLLER_DIR}/Makefile" ]; then
+  git -C "${SCRIPT_ROOT}" submodule update --init upstream/jobset/src
+fi
 
 "${SCRIPT_ROOT}/hack/update-jobset-controller-manifests.sh"
-
-rm -rf "${TMP_DIR}"
 
 pushd "${SCRIPT_ROOT}"
 
 if [ -n "$(git status --porcelain -- bindata/assets/jobset-controller-generated/)" ];then
     popd
-    echo "assets do not match with the github.com/openshift/kubernetes-sigs-jobset $JOBSET_BRANCH_OR_TAG. Please run update-jobset-controller-manifests.sh script" >&2
+    echo "assets do not match the upstream/jobset/src submodule. Please run make generate-controller-manifests" >&2
     exit 2
 fi
 
 if [ -n "$(git status --porcelain -- deploy/)" ];then
     popd
-    echo "deploy assets do not match with the github.com/openshift/kubernetes-sigs-jobset $JOBSET_BRANCH_OR_TAG. Please run update-jobset-controller-manifests.sh script" >&2
+    echo "deploy assets do not match the upstream/jobset/src submodule. Please run make generate-controller-manifests" >&2
     exit 2
 fi
 
