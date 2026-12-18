@@ -18,7 +18,7 @@ metadata:
         }
       ]
     capabilities: Basic Install
-    createdAt: "2025-08-26"
+    createdAt: "2026-12-31"
     operators.operatorframework.io/builder: operator-sdk-v1.34.2
     description: |
       The JobSet Operator provides the ability to deploy a JobSet controller in OpenShift.
@@ -39,7 +39,7 @@ metadata:
     operatorframework.io/cluster-monitoring: "true"
     operatorframework.io/suggested-namespace: "openshift-jobset-operator"
     console.openshift.io/operator-monitoring-default: "true"
-  name: jobset-operator.v1.0.2
+  name: jobset-operator.v1.1.0
   namespace: openshift-jobset-operator
   labels:
     operatorframework.io/arch.amd64: supported
@@ -83,7 +83,7 @@ spec:
       mediatype: image/png
   provider:
     name: Red Hat, Inc.
-  version: 1.0.2
+  version: 1.1.0
   relatedImages:
     - name: jobset
       image: ${OPERAND_IMAGE}
@@ -173,15 +173,6 @@ spec:
             - apiGroups:
                 - ""
               resources:
-                - events
-              verbs:
-                - create
-                - patch
-                - update
-                - watch
-            - apiGroups:
-                - ""
-              resources:
                 - nodes
               verbs:
                 - get
@@ -220,15 +211,41 @@ spec:
                 - update
                 - watch
             - apiGroups:
+                - ""
+                - events.k8s.io
+              resources:
+                - events
+              verbs:
+                - create
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - admissionregistration.k8s.io
+              resourceNames:
+                - jobset-mutating-webhook-configuration
+              resources:
+                - mutatingwebhookconfigurations
+              verbs:
+                - get
+                - update
+            - apiGroups:
                 - admissionregistration.k8s.io
               resources:
                 - mutatingwebhookconfigurations
                 - validatingwebhookconfigurations
               verbs:
-                - get
                 - list
-                - update
                 - watch
+            - apiGroups:
+                - admissionregistration.k8s.io
+              resourceNames:
+                - jobset-validating-webhook-configuration
+              resources:
+                - validatingwebhookconfigurations
+              verbs:
+                - get
+                - update
             - apiGroups:
                 - batch
               resources:
@@ -275,6 +292,19 @@ spec:
                 - get
                 - patch
                 - update
+            - apiGroups:
+                - scheduling.k8s.io
+              resources:
+                - podgroups
+                - workloads
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
             - nonResourceURLs:
                 - /metrics
               verbs:
