@@ -5,3 +5,10 @@ exclude:
   global:
     - vendor/**
     - "**/*_test.go"
+    # Upstream JobSet developer tooling (submodule); not built into any shipped image.
+    # Flagged: Path Traversal in hack/label_nodes/label_nodes.py (CLI-supplied file path, by design).
+    - upstream/jobset/src/hack/**
+    # False positive: SHA1 in jobHashKey/sha1Hash is used only to derive a fixed-length
+    # label value from "<namespace>/<jobName>" for exclusive placement, not for passwords
+    # or any security purpose. Snyk Code does not support per-issue ignores in .snyk.
+    - upstream/jobset/src/pkg/controllers/jobset_controller.go
