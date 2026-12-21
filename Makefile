@@ -26,6 +26,10 @@ include $(addprefix ./vendor/github.com/openshift/build-machinery-go/make/, \
 # Exclude e2e tests from unit testing
 GO_TEST_PACKAGES :=./pkg/... ./cmd/...
 
+# Build with FIPS-or-die behaviour and without libopenssl linking. Keeps the
+# -trimpath default from build-machinery-go, which this assignment overrides.
+GO_BUILD_FLAGS :=-trimpath -tags strictfipsruntime,no_openssl
+
 IMAGE_REGISTRY :=registry.ci.openshift.org
 
 # This will call a macro called "build-image" which will generate image specific targets based on the parameters:
