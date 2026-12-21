@@ -63,7 +63,7 @@ spec:
       type: SingleNamespace
     - supported: false
       type: MultiNamespace
-    - supported: false
+    - supported: true
       type: AllNamespaces
   keywords:
     - jobset-operator
@@ -328,30 +328,49 @@ spec:
                 - ""
               resources:
                 - serviceaccounts
-                - events
-                - pods
               verbs:
                 - create
-                - delete
-                - deletecollection
                 - get
                 - list
+                - watch
                 - patch
                 - update
+            - apiGroups:
+                - ""
+              resources:
+                - events
+              verbs:
+                - get
+                - list
+                - watch
+                - create
+                - patch
+            - apiGroups:
+                - ""
+              resources:
+                - pods
+              verbs:
+                - get
+                - list
                 - watch
             - apiGroups:
                 - apps
               resources:
                 - deployments
-                - replicasets
               verbs:
                 - create
-                - delete
-                - deletecollection
                 - get
                 - list
+                - watch
                 - patch
                 - update
+            - apiGroups:
+                - apps
+              resources:
+                - replicasets
+              verbs:
+                - get
+                - list
                 - watch
             - apiGroups:
                 - coordination.k8s.io
@@ -371,28 +390,31 @@ spec:
                 - rolebindings
               verbs:
                 - create
-                - delete
-                - deletecollection
                 - get
                 - list
+                - watch
                 - patch
                 - update
-                - watch
             - apiGroups:
                 - ""
               resources:
                 - secrets
+              verbs:
+                - get
+                - list
+                - watch
+            - apiGroups:
+                - ""
+              resources:
                 - services
                 - configmaps
               verbs:
                 - create
-                - delete
-                - deletecollection
                 - get
                 - list
+                - watch
                 - patch
                 - update
-                - watch
             - apiGroups:
                 - cert-manager.io
               resources:
@@ -400,38 +422,33 @@ spec:
                 - issuers
               verbs:
                 - create
-                - delete
-                - deletecollection
                 - get
                 - list
+                - watch
                 - patch
                 - update
-                - watch
             - apiGroups:
                 - monitoring.coreos.com
               resources:
                 - servicemonitors
               verbs:
                 - create
-                - delete
-                - deletecollection
                 - get
                 - list
+                - watch
                 - patch
                 - update
-                - watch
             - apiGroups:
                 - networking.k8s.io
               resources:
                 - networkpolicies
               verbs:
                 - create
-                - delete
                 - get
                 - list
+                - watch
                 - patch
                 - update
-                - watch
             - apiGroups:
                 - ""
               resources:
