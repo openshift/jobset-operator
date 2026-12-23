@@ -4,6 +4,9 @@ all: build
 SOURCE_GIT_TAG ?=$(shell git describe --long --tags --abbrev=7 --match 'v[0-9]*' || echo 'v1.0.2-$(SOURCE_GIT_COMMIT)')
 SOURCE_GIT_COMMIT ?=$(shell git rev-parse --short "HEAD^{commit}" 2>/dev/null)
 
+# Exclude the upstream operand submodule from gofmt and friends; it has its own go.mod.
+GO_FILES ?=$(shell find . -name '*.go' -not -path '*/vendor/*' -not -path '*/_output/*' -not -path './upstream/*' -print)
+
 # Use go.mod go version as a single source of truth of Ginkgo version. 
 GINKGO_VERSION ?= $(shell go list -m -f '{{.Version}}' github.com/onsi/ginkgo/v2)
 
@@ -95,6 +98,15 @@ generate-clients:
 generate-controller-manifests:
 	hack/update-jobset-controller-manifests.sh
 .PHONY: generate-controller-manifests
+
+# Move the upstream/jobset/src submodule to the latest commit on its tracked branch (main).
+submodule-update:
+	git submodule update --init --remote upstream/jobset/src
+.PHONY: submodule-update
+
+# Bump the submodule and regenerate operand manifests from it.
+submodule-workflow: submodule-update generate-controller-manifests
+.PHONY: submodule-workflow
 
 update-cluster-service-version:
 	hack/update-cluster-service-version.sh
