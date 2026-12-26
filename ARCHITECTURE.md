@@ -43,7 +43,7 @@ The **JobSet Operator** is an OpenShift operator that:
 
 **Operator vs. Operand**:
 - **Operator** (this project): Manages the deployment of the JobSet controller
-- **Operand**: The JobSet controller itself (from [openshift/kubernetes-sigs-jobset](https://github.com/openshift/kubernetes-sigs-jobset))
+- **Operand**: The JobSet controller itself (from [kubernetes-sigs/jobset](https://github.com/kubernetes-sigs/jobset), pinned as the `upstream/jobset/src` submodule)
 
 ## System Architecture
 
@@ -269,7 +269,7 @@ func (t *TargetConfigReconciler) sync(ctx, syncCtx) error {
 
 ### Operand (JobSet Controller)
 
-The JobSet controller is a separate component from [openshift/kubernetes-sigs-jobset](https://github.com/openshift/kubernetes-sigs-jobset).
+The JobSet controller is a separate component built from [kubernetes-sigs/jobset](https://github.com/kubernetes-sigs/jobset), pinned as the `upstream/jobset/src` submodule.
 
 **Responsibilities**:
 1. Watch JobSet CRs
@@ -417,16 +417,13 @@ bindata/assets/
 
 **Update Process**:
 ```bash
-# Update operand version
-echo "v0.11.0" > operand-git-ref
+# Bump the upstream/jobset/src submodule (kubernetes-sigs/jobset, main) and regenerate
+make submodule-workflow
 
-# Regenerate manifests from upstream
-hack/update-jobset-controller-manifests.sh
-
-# This script:
-# 1. Clones openshift/kubernetes-sigs-jobset at the version in operand-git-ref
-# 2. Runs `make manifests` in the cloned repo
-# 3. Copies manifests to bindata/assets/jobset-controller-generated/
+# hack/update-jobset-controller-manifests.sh:
+# 1. Copies upstream/jobset/src/config to a temp dir
+# 2. Applies OpenShift kustomize edits (namespace, cert-manager, prometheus, image placeholder)
+# 3. Builds manifests into bindata/assets/jobset-controller-generated/ and mirrors operand RBAC into deploy/
 ```
 
 ### Image Management
@@ -437,7 +434,9 @@ hack/update-jobset-controller-manifests.sh
 - Example: `registry.ci.openshift.org/ocp/5.0:jobset-operator`
 
 **Operand Image**:
-- Built from OpenShift fork `openshift/kubernetes-sigs-jobset`
+- Built in this repo from the `upstream/jobset/src` submodule by `upstream/jobset/build.sh`
+- `Dockerfile.jobset` (Konflux, `.tekton/jobset-operand-main-*.yaml`) and `Dockerfile.ci.jobset` (Prow)
+- Downstream carry patches, if any, live in `upstream/jobset/patch/`
 - Passed to operator via `OPERAND_IMAGE` environment variable
 - Injected into operand deployment by the reconciler
 
@@ -1117,7 +1116,7 @@ oc get validatingwebhookconfiguration jobset-validating-webhook-configuration -o
 
 **Triggered by**: Updating `OPERAND_IMAGE` env var
 
-**Note**: `operand-git-ref` is only needed when creating a new release (to regenerate manifests via `hack/update-jobset-controller-manifests.sh`), not during the deployment of a new release.
+**Note**: The `upstream/jobset/src` submodule is only needed to regenerate manifests (`make submodule-workflow`) and run operand e2e tests, not during the deployment of a new release.
 
 **Upgrade Process**:
 1. Operator detects image change

@@ -69,7 +69,7 @@ oc get jobsetoperator cluster -o yaml # Check status
 
 - **API Documentation**: The `JobSetOperator` CRD is defined in `pkg/apis/openshiftoperator/v1/types_jobsetoperator.go` with kubebuilder markers for validation
 
-- **Operand Repository**: [openshift/kubernetes-sigs-jobset](https://github.com/openshift/kubernetes-sigs-jobset) - OpenShift fork of the upstream JobSet controller
+- **Operand Source**: [kubernetes-sigs/jobset](https://github.com/kubernetes-sigs/jobset), pinned as the `upstream/jobset/src` git submodule. The operand image is built here (`upstream/jobset/build.sh`, `Dockerfile.jobset`, `Dockerfile.ci.jobset`). Downstream patches go in `upstream/jobset/patch/`. See [docs/operand-submodule.md](./docs/operand-submodule.md)
 
 - **Enhancement Proposals**: See [OpenShift enhancements repo](https://github.com/openshift/enhancements) for architectural decisions affecting JobSet integration into OpenShift
 
@@ -87,7 +87,7 @@ oc get jobsetoperator cluster -o yaml # Check status
 
 ## Overview
 
-The JobSet Operator is an OpenShift operator that deploys and manages the [JobSet controller](https://github.com/openshift/kubernetes-sigs-jobset) in OpenShift clusters. JobSet is a Kubernetes-native API for managing groups of Jobs as a unit, designed for distributed ML training and HPC workloads.
+The JobSet Operator is an OpenShift operator that deploys and manages the [JobSet controller](https://github.com/kubernetes-sigs/jobset) in OpenShift clusters. JobSet is a Kubernetes-native API for managing groups of Jobs as a unit, designed for distributed ML training and HPC workloads.
 
 **Purpose**: Enable multi-job workloads with coordinated lifecycle management, networking, and fault recovery.
 
@@ -293,19 +293,22 @@ default:
 
 ### Updating Operand Version
 
-1. **Update operand-git-ref** file:
-   ```bash
-   echo "v0.11.0" > operand-git-ref
-   ```
+The operand source is the `upstream/jobset/src` git submodule (`kubernetes-sigs/jobset`, tracking `main`). See [docs/operand-submodule.md](./docs/operand-submodule.md).
 
-2. **Regenerate manifests**:
+1. **Bump the submodule and regenerate manifests**:
    ```bash
-   hack/update-jobset-controller-manifests.sh
+   make submodule-workflow
+   # = git submodule update --init --remote upstream/jobset/src
+   #   + hack/update-jobset-controller-manifests.sh
    ```
-   This script:
-   - Clones the operand repo at the specified ref
-   - Extracts manifests via `make manifests`
-   - Copies them to `bindata/assets/jobset-controller-generated/`
+   The update script runs kustomize against a temporary copy of the submodule's
+   `config/` (the submodule itself is never modified) and writes the output to
+   `bindata/assets/jobset-controller-generated/` and the operand RBAC in `deploy/`.
+
+2. **Commit the submodule pointer together with the regenerated assets**:
+   ```bash
+   git add upstream/jobset/src bindata/ deploy/
+   ```
 
 3. **Test locally** (see CONTRIBUTING.md)
 
@@ -876,7 +879,7 @@ CertManagerInjectCaAnnotation = "cert-manager.io/inject-ca-from"
 - See README.md
 
 **Tracking**:
-- `operand-git-ref` file: Upstream JobSet version/commit
+- `upstream/jobset/src` submodule: Upstream JobSet commit (`git submodule status`)
 - `OS_GIT_VERSION`: Set by OpenShift ART build system
 
 ## Additional Resources

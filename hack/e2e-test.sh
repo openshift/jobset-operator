@@ -109,20 +109,31 @@ function resume_operator_reconciliation {
 
 function run_e2e_operand_tests() {
   echo "Running e2e tests for operand"
-  OPERAND_CLONE_PATH="$(mktemp -d)"
-  BRANCH="$(cat "${SCRIPT_ROOT}/operand-git-ref")"
-  git clone -b "${BRANCH}" "https://github.com/openshift/kubernetes-sigs-jobset" "${OPERAND_CLONE_PATH}"
+  OPERAND_CLONE_PATH="${SCRIPT_ROOT}/upstream/jobset/src"
+  if [ ! -f "${OPERAND_CLONE_PATH}/go.mod" ]; then
+    git -C "${SCRIPT_ROOT}" submodule update --init upstream/jobset/src
+  fi
   pushd "${OPERAND_CLONE_PATH}"
     GO_VERSION=$(grep "^go " go.mod | awk '{print $2}')
     # extract the version in "1.24" format
     MAJOR_GO_VERSION=$(echo "${GO_VERSION}" | awk -F'.' '{print $1"."$2}')
     echo "GO_VERSION: $GO_VERSION MAJOR_GO_VERSION: $MAJOR_GO_VERSION"
     if ! go version | grep -q "go${MAJOR_GO_VERSION}"; then
-      wget https://go.dev/dl/go"${GO_VERSION}".linux-amd64.tar.gz
-      tar -xzf "go${GO_VERSION}.linux-amd64.tar.gz"
-      export PATH=${OPERAND_CLONE_PATH}/go/bin:$PATH
+      GO_TOOLCHAIN_DIR="$(mktemp -d)"
+      wget -P "${GO_TOOLCHAIN_DIR}" https://go.dev/dl/go"${GO_VERSION}".linux-amd64.tar.gz
+      tar -xzf "${GO_TOOLCHAIN_DIR}/go${GO_VERSION}.linux-amd64.tar.gz" -C "${GO_TOOLCHAIN_DIR}"
+      export PATH=${GO_TOOLCHAIN_DIR}/go/bin:$PATH
     fi
   popd
+
+  # OpenShift CI build roots export GOFLAGS=-mod=vendor, which is correct for the
+  # operator module. The submodule is a separate Go module without a vendor/
+  # directory, so building its tests with -mod=vendor fails with
+  # "inconsistent vendoring". Drop -mod=vendor and resolve from the module cache.
+  local operand_goflags="${GOFLAGS:-}"
+  operand_goflags="${operand_goflags//-mod=vendor/}"
+  export GOFLAGS="${operand_goflags} -mod=readonly"
+
   # Default suite runs against the operator-managed (shipped) configuration.
   NAMESPACE=openshift-jobset-operator $GINKGO ${GINKGO_JUNIT_OPTS} -v "${OPERAND_CLONE_PATH}/test/e2e"
 

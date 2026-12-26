@@ -19,9 +19,7 @@ set -o pipefail
 SCRIPT_ROOT="$(realpath "$(dirname "$(readlink -f "$0")")"/..)"
 JOBSET_ASSETS_DIR="${SCRIPT_ROOT}/bindata/assets/jobset-controller-generated"
 JOBSET_DEPLOY_DIR="${SCRIPT_ROOT}/deploy"
-JOBSET_CONTROLLER_DIR="${JOBSET_CONTROLLER_DIR:-${HOME}/go/src/sigs.k8s.io/jobset}"
-
-JOBSET_BRANCH_OR_TAG="${JOBSET_BRANCH_OR_TAG:-"$(cat "${SCRIPT_ROOT}/operand-git-ref")"}"
+JOBSET_CONTROLLER_DIR="${JOBSET_CONTROLLER_DIR:-${SCRIPT_ROOT}/upstream/jobset/src}"
 JOBSET_NAMESPACE="${JOBSET_NAMESPACE:-openshift-jobset-operator}"
 
 # Ensure yq is installed
@@ -30,54 +28,40 @@ if ! command -v yq &> /dev/null; then
     go install -mod=readonly github.com/mikefarah/yq/v4@v4.45.1
 fi
 
-if [ ! -d "${JOBSET_CONTROLLER_DIR}" ]; then
-  echo "${JOBSET_CONTROLLER_DIR} is not a valid directory" >&2
+if [ ! -f "${JOBSET_CONTROLLER_DIR}/Makefile" ]; then
+  echo "${JOBSET_CONTROLLER_DIR} is not populated. Run 'git submodule update --init upstream/jobset/src'" >&2
   exit 1
 fi
+
+# Work on a copy of the upstream kustomize config so the submodule is never modified.
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "${WORK_DIR}"' EXIT
+cp -r "${JOBSET_CONTROLLER_DIR}/config" "${WORK_DIR}/config"
+
+# ensure kustomize exists or download it (installed into the submodule's gitignored bin/)
+GOFLAGS='-mod=readonly' make -C "${JOBSET_CONTROLLER_DIR}" kustomize
+KUSTOMIZE="${JOBSET_CONTROLLER_DIR}/bin/kustomize"
+
 if [ -d "${JOBSET_ASSETS_DIR}" ];then
   rm -r "${JOBSET_ASSETS_DIR}"
 fi
-mkdir -p "${JOBSET_ASSETS_DIR}" "${SCRIPT_ROOT}/_tmp"
+mkdir -p "${JOBSET_ASSETS_DIR}"
 
-pushd "${JOBSET_CONTROLLER_DIR}"
-  if [ -n "$(git status --porcelain)" ];then
-      echo "${JOBSET_CONTROLLER_DIR} is not a clean git directory" >&2
-      exit 2
-  fi
-  # ensure kustomize exists or download it
-  GOFLAGS='-mod=readonly' make kustomize
-
-  ORIGINAL_GIT_BRANCH_OR_COMMIT="$(git branch --show-current)"
-  if [[ -z "${ORIGINAL_GIT_BRANCH_OR_COMMIT}" ]]; then
-      ORIGINAL_GIT_BRANCH_OR_COMMIT="$(git rev-parse HEAD)"
-  fi
-
-  git checkout "${JOBSET_BRANCH_OR_TAG}"
-    # backup kustomization.yaml and edit the default values
-    pushd "${JOBSET_CONTROLLER_DIR}/config/default"
-      cp "${JOBSET_CONTROLLER_DIR}/config/default/kustomization.yaml" "${SCRIPT_ROOT}/_tmp/jobset_kustomization.yaml.bak"
-      "${JOBSET_CONTROLLER_DIR}/bin/kustomize" edit add patch --path "webhookcainjection_patch.yaml"
-      "${JOBSET_CONTROLLER_DIR}/bin/kustomize" edit add patch --path "certmanager_metrics_manager_patch.yaml"
-      "${JOBSET_CONTROLLER_DIR}/bin/kustomize" edit set namespace ${JOBSET_NAMESPACE}
-      "${JOBSET_CONTROLLER_DIR}/bin/kustomize" edit remove resource "../components/internalcert"
-      "${JOBSET_CONTROLLER_DIR}/bin/kustomize" edit add resource "../components/certmanager"
-      "${JOBSET_CONTROLLER_DIR}/bin/kustomize" edit add resource "../prometheus"
-    popd
-    pushd "${JOBSET_CONTROLLER_DIR}/config/components/manager"
-      cp "${JOBSET_CONTROLLER_DIR}/config/components/manager/kustomization.yaml" "${SCRIPT_ROOT}/_tmp/jobset_components_manager_kustomization.yaml.bak"
-      "${JOBSET_CONTROLLER_DIR}/bin/kustomize" edit set image controller='${CONTROLLER_IMAGE}:latest'
-    popd
-    pushd "${JOBSET_CONTROLLER_DIR}/config/components/prometheus"
-      cp "${JOBSET_CONTROLLER_DIR}/config/components/prometheus/kustomization.yaml" "${SCRIPT_ROOT}/_tmp/jobset_components_prometheus_kustomization.yaml.bak"
-      "${JOBSET_CONTROLLER_DIR}/bin/kustomize" edit add patch --path monitor_tls_patch.yaml --kind ServiceMonitor
-    popd
-    "${JOBSET_CONTROLLER_DIR}/bin/kustomize" build config/default -o "${JOBSET_ASSETS_DIR}"
-    # restore back to the original state
-    mv "${SCRIPT_ROOT}/_tmp/jobset_kustomization.yaml.bak" "${JOBSET_CONTROLLER_DIR}/config/default/kustomization.yaml"
-    mv  "${SCRIPT_ROOT}/_tmp/jobset_components_manager_kustomization.yaml.bak" "${JOBSET_CONTROLLER_DIR}/config/components/manager/kustomization.yaml"
-    mv  "${SCRIPT_ROOT}/_tmp/jobset_components_prometheus_kustomization.yaml.bak" "${JOBSET_CONTROLLER_DIR}/config/components/prometheus/kustomization.yaml"
-  git checkout "${ORIGINAL_GIT_BRANCH_OR_COMMIT}"
+pushd "${WORK_DIR}/config/default"
+  "${KUSTOMIZE}" edit add patch --path "webhookcainjection_patch.yaml"
+  "${KUSTOMIZE}" edit add patch --path "certmanager_metrics_manager_patch.yaml"
+  "${KUSTOMIZE}" edit set namespace "${JOBSET_NAMESPACE}"
+  "${KUSTOMIZE}" edit remove resource "../components/internalcert"
+  "${KUSTOMIZE}" edit add resource "../components/certmanager"
+  "${KUSTOMIZE}" edit add resource "../prometheus"
 popd
+pushd "${WORK_DIR}/config/components/manager"
+  "${KUSTOMIZE}" edit set image controller='${CONTROLLER_IMAGE}:latest'
+popd
+pushd "${WORK_DIR}/config/components/prometheus"
+  "${KUSTOMIZE}" edit add patch --path monitor_tls_patch.yaml --kind ServiceMonitor
+popd
+"${KUSTOMIZE}" build "${WORK_DIR}/config/default" -o "${JOBSET_ASSETS_DIR}"
 
 # post processing
 pushd "${JOBSET_ASSETS_DIR}"

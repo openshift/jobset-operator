@@ -1,7 +1,7 @@
 # JobSet Operator
 
 The JobSet Operator provides the ability to deploy a
-[JobSet controller](https://github.com/openshift/kubernetes-sigs-jobset) in OpenShift.
+[JobSet controller](https://github.com/kubernetes-sigs/jobset) in OpenShift.
 
 ## Tests
 
@@ -62,13 +62,10 @@ For more information about the OTE framework, see the [openshift-tests-extension
 2. Update the image spec under `.spec.template.spec.containers[0].image` field in the `deploy/12_deployment.yaml` Deployment to point to the newly built image
 3. Build and push the operand image to a registry:
    ```sh
-   mkdir -p $HOME/go/src/sigs.k8s.io
-   cd $HOME/go/src/sigs.k8s.io
-   git clone https://github.com/openshift/kubernetes-sigs-jobset
-   cd $HOME/go/src/sigs.k8s.io/kubernetes-sigs-jobset
+   git submodule update --init upstream/jobset/src
    export QUAY_USER=${your_quay_user_id}
    export IMAGE_TAG=${your_image_tag}
-   podman build -t quay.io/${QUAY_USER}/jobset:${IMAGE_TAG} .
+   podman build -f Dockerfile.ci.jobset -t quay.io/${QUAY_USER}/jobset:${IMAGE_TAG} .
    podman login quay.io -u ${QUAY_USER}
    podman push quay.io/${QUAY_USER}/jobset:${IMAGE_TAG}
    ```
@@ -78,6 +75,23 @@ For more information about the OTE framework, see the [openshift-tests-extension
    ```sh
    oc apply -f deploy/ --server-side
    ```
+
+
+## Git Submodule Management
+
+The operand manifests are generated from the upstream [kubernetes-sigs/jobset](https://github.com/kubernetes-sigs/jobset)
+repository, pinned as a git submodule at `upstream/jobset/src` (tracking `main`). See
+[docs/operand-submodule.md](docs/operand-submodule.md) for the rationale.
+
+```sh
+# Initialize after cloning
+git submodule update --init upstream/jobset/src
+
+# Bump to the latest upstream commit and regenerate manifests
+make submodule-workflow
+git add upstream/jobset/src bindata/ deploy/
+git commit -m "Update upstream jobset submodule"
+```
 
 ## E2E Test
 Set kubeconfig to point to a OCP cluster
