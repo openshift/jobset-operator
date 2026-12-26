@@ -2,7 +2,7 @@ FROM registry.redhat.io/openshift/golang-builder:golang-builder-v1.25-rhel9 as b
 WORKDIR /go/src/github.com/openshift/jobset-operator
 COPY . .
 
-ARG OPERAND_IMAGE=registry.redhat.io/job-set/jobset-rhel9@sha256:c075aa390ee4855dc33fca1e8b7fcd96c418acde4f7eb05bf9b09972541eba0d
+ARG OPERAND_IMAGE=registry.redhat.io/job-set/jobset-rhel9@sha256:ccd5c1f8279e4446f445d1dbdd1fb4fcbb2835ec58a9d5738c10381284b7ef44
 ARG REPLACED_OPERAND_IMG=\${OPERAND_IMAGE}
 
 # Replace the operand image in deploy/05_deployment.yaml with the one specified by the OPERAND_IMAGE build argument.
