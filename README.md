@@ -96,3 +96,8 @@ Run operand e2e test
 ```sh
 make test-e2e-operand
 ```
+Run operand Workload-Aware Scheduling e2e test (requires an OpenShift 5.1+ TP
+cluster that serves the scheduling.k8s.io/v1beta1 APIs)
+```sh
+make test-e2e-operand-scheduling
+```

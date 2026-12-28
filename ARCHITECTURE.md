@@ -10,6 +10,7 @@ This document explains the architecture, design decisions, and operational model
 - [Resource Management](#resource-management)
 - [Reconciliation Flow](#reconciliation-flow)
 - [Certificate Management](#certificate-management)
+- [Workload-Aware Scheduling](#workload-aware-scheduling)
 - [Monitoring and Observability](#monitoring-and-observability)
 - [Design Decisions](#design-decisions)
 - [Failure Modes and Recovery](#failure-modes-and-recovery)
@@ -730,6 +731,46 @@ oc delete secret webhook-server-cert -n openshift-jobset-operator
 
 # cert-manager will recreate automatically
 ```
+
+## Workload-Aware Scheduling
+
+**Status**: Tech Preview (OpenShift 5.1 and greater only)
+
+The operand supports integrating with the Kubernetes Workload-Aware Scheduling
+(WAS) APIs (`scheduling.k8s.io/v1beta1`: `Workload` and `PodGroup`) via the
+`JobSetWorkloadAwareSchedulingAPI` feature gate. When enabled, users can set
+`jobset.spec.scheduling` to gang-schedule a JobSet; the operand then manages
+the corresponding `Workload`/`PodGroup` objects.
+
+**Feature gate detection**: The operator only enables the gate when it detects
+that the cluster serves the WAS APIs. During reconciliation,
+`TargetConfigReconciler.sync()` queries discovery for
+`scheduling.k8s.io/v1beta1` and only if both the `Workload` and `PodGroup`
+kinds are served will it render the operand configuration (`jobset-manager-config`
+ConfigMap, key `controller_manager_config.yaml`) with:
+
+```yaml
+featureGates:
+  JobSetWorkloadAwareSchedulingAPI: true
+```
+
+On clusters that do not serve the WAS APIs, the gate stays disabled and the
+operand's admission webhook rejects `jobset.spec.scheduling`. The check runs on
+every reconciliation (including the 5 minute resync), so upgrading a cluster to
+a version that serves the WAS APIs enables the gate automatically.
+
+**Cluster prerequisites** (outside the operator's control, enabled by the
+platform on TP clusters):
+
+- API server serves `scheduling.k8s.io/v1beta1` (via the `GenericWorkload`
+  feature gate and `--runtime-config=scheduling.k8s.io/v1beta1=true`)
+- Topology constraints additionally require `TopologyAwareWorkloadScheduling`;
+  shared resource claims require `DRAWorkloadResourceClaims`
+
+**Operand RBAC**: The operand ClusterRole (applied by the static resource
+controller and mirrored in `deploy/06_operand_clusterrole.yaml`) grants the
+`podgroups`/`workloads` permissions in `scheduling.k8s.io` required by the WAS
+integration.
 
 ## Monitoring and Observability
 
