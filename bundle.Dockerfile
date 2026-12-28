@@ -19,7 +19,7 @@ RUN hack/replace-image.sh manifests $REPLACED_OPERATOR_IMG $OPERATOR_IMAGE
 RUN mkdir licenses
 COPY LICENSE licenses/.
 
-FROM registry.access.redhat.com/ubi9/ubi-minimal:latest@sha256:1d7c5517a4a1a8e2688620b39ee980e82505ca1ab7ae5541b5463120ae9b3897
+FROM registry.access.redhat.com/ubi9/ubi-minimal:latest@sha256:66d1fdeeb28ccb47a769750494fddba2b23ddbca7dc3958f67ede3ff1d501b3d
 
 LABEL operators.operatorframework.io.bundle.mediatype.v1=registry+v1
 LABEL operators.operatorframework.io.bundle.manifests.v1=manifests/
@@ -39,8 +39,8 @@ LABEL description="JobSet is a Kubernetes-native API for managing a group of k8s
 LABEL distribution-scope="public"
 LABEL name="job-set/jobset-operator-bundle"
 LABEL cpe="cpe:/a:redhat:job_set:1.0::el9"
-LABEL release="1.0.2"
-LABEL version="1.0.2"
+LABEL release="1.0.3"
+LABEL version="1.0.3"
 LABEL url="https://github.com/openshift/jobset-operator"
 LABEL vendor="Red Hat, Inc."
 LABEL summary="JobSet is a Kubernetes-native API for managing a group of k8s Jobs as a unit."
