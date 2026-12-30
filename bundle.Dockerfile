@@ -2,7 +2,7 @@ FROM brew.registry.redhat.io/rh-osbs/openshift-golang-builder:rhel_9_1.25 as bui
 WORKDIR /go/src/github.com/openshift/jobset-operator
 COPY . .
 
-ARG OPERAND_IMAGE=registry.redhat.io/job-set/jobset-rhel9@sha256:96d4ce6cb7b8e430823b3ab738bfb2c66a2ff8e7d49c34d51e9b2e4d47c71a66
+ARG OPERAND_IMAGE=registry.redhat.io/job-set/jobset-rhel9@sha256:9eb53e21ccef4db82e8dd9bb0eb13fe7d4354115d93a8f970ca08e6faa864aed
 ARG REPLACED_OPERAND_IMG=\${OPERAND_IMAGE}
 
 # Replace the operand image in deploy/05_deployment.yaml with the one specified by the OPERAND_IMAGE build argument.
@@ -19,7 +19,7 @@ RUN hack/replace-image.sh manifests $REPLACED_OPERATOR_IMG $OPERATOR_IMAGE
 RUN mkdir licenses
 COPY LICENSE licenses/.
 
-FROM registry.access.redhat.com/ubi9/ubi-minimal:latest@sha256:1d7c5517a4a1a8e2688620b39ee980e82505ca1ab7ae5541b5463120ae9b3897
+FROM registry.access.redhat.com/ubi9/ubi-minimal:latest@sha256:66d1fdeeb28ccb47a769750494fddba2b23ddbca7dc3958f67ede3ff1d501b3d
 
 LABEL operators.operatorframework.io.bundle.mediatype.v1=registry+v1
 LABEL operators.operatorframework.io.bundle.manifests.v1=manifests/
@@ -39,8 +39,8 @@ LABEL description="JobSet is a Kubernetes-native API for managing a group of k8s
 LABEL distribution-scope="public"
 LABEL name="job-set/jobset-operator-bundle"
 LABEL cpe="cpe:/a:redhat:job_set:1.0::el9"
-LABEL release="1.0.2"
-LABEL version="1.0.2"
+LABEL release="1.0.3"
+LABEL version="1.0.3"
 LABEL url="https://github.com/openshift/jobset-operator"
 LABEL vendor="Red Hat, Inc."
 LABEL summary="JobSet is a Kubernetes-native API for managing a group of k8s Jobs as a unit."
