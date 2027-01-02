@@ -4,7 +4,7 @@ COPY . .
 
 RUN make build --warn-undefined-variables
 
-FROM registry.redhat.io/rhel9-4-els/rhel-minimal:9.4-1797239550
+FROM registry.access.redhat.com/ubi9/ubi-minimal:latest@sha256:66d1fdeeb28ccb47a769750494fddba2b23ddbca7dc3958f67ede3ff1d501b3d
 COPY --from=builder /go/src/github.com/openshift/jobset-operator/jobset-operator /usr/bin/
 RUN mkdir /licenses
 COPY --from=builder /go/src/github.com/openshift/jobset-operator/LICENSE /licenses/.
@@ -13,6 +13,8 @@ LABEL com.redhat.component="Job Set Operator"
 LABEL description="JobSet is a Kubernetes-native API for managing a group of k8s Jobs as a unit. It aims to offer a unified API for deploying HPC (e.g., MPI) and AI/ML training workloads (PyTorch, Jax, Tensorflow etc.) on Kubernetes."
 LABEL name="job-set/jobset-rhel9-operator"
 LABEL cpe="cpe:/a:redhat:job_set:0.1::el9"
+LABEL release="0.1.1"
+LABEL version="0.1.1"
 LABEL summary="JobSet is a Kubernetes-native API for managing a group of k8s Jobs as a unit."
 LABEL io.k8s.display-name="Job Set" \
       io.k8s.description="This is an operator to manage the Job Set" \
