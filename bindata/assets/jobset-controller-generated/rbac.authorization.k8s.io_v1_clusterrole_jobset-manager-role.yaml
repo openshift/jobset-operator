@@ -59,30 +59,14 @@ rules:
   - watch
 - apiGroups:
   - admissionregistration.k8s.io
-  resourceNames:
-  - jobset-mutating-webhook-configuration
-  resources:
-  - mutatingwebhookconfigurations
-  verbs:
-  - get
-  - update
-- apiGroups:
-  - admissionregistration.k8s.io
   resources:
   - mutatingwebhookconfigurations
   - validatingwebhookconfigurations
   verbs:
+  - get
   - list
-  - watch
-- apiGroups:
-  - admissionregistration.k8s.io
-  resourceNames:
-  - jobset-validating-webhook-configuration
-  resources:
-  - validatingwebhookconfigurations
-  verbs:
-  - get
   - update
+  - watch
 - apiGroups:
   - batch
   resources:

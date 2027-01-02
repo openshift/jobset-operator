@@ -3,7 +3,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     cert-manager.io/inject-ca-from: $(CERTIFICATE_NAMESPACE)/$(CERTIFICATE_NAME)
-    controller-gen.kubebuilder.io/version: v0.23.0
+    controller-gen.kubebuilder.io/version: v0.22.0
   labels:
     app.kubernetes.io/instance: jobset
     app.kubernetes.io/managed-by: kustomize
@@ -173,7 +173,7 @@ spec:
                           description: |-
                             name of the failure policy rule.
                             The name is defaulted to 'failurePolicyRuleN' where N is the index of the failure policy rule.
-                            The name must match the regular expression `^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$`.
+                            The name must match the regular expression "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$".
                           type: string
                         onJobFailureMessagePatterns:
                           description: |-
@@ -628,7 +628,6 @@ spec:
                                         description: |-
                                           name uniquely identifies this resource claim inside the group.
                                           This field is required. It must be a DNS_LABEL.
-                                        minLength: 1
                                         type: string
                                       resourceClaimName:
                                         description: |-
@@ -676,12 +675,10 @@ spec:
                                               All pods within the PodGroup must be colocated within the same domain instance.
                                               Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate.
                                               Examples: "topology.kubernetes.io/rack"
-                                            minLength: 1
                                             type: string
                                         required:
                                         - key
                                         type: object
-                                      maxItems: 1
                                       type: array
                                       x-kubernetes-list-type: atomic
                                   type: object
@@ -714,7 +711,6 @@ spec:
                                             parallelism for a Job).
                                             If set, it must be a positive integer.
                                           format: int32
-                                          minimum: 1
                                           type: integer
                                       type: object
                                   type: object
@@ -5223,7 +5219,6 @@ spec:
                                               Domain names *.k8s.io and *.kubernetes.io are reserved.
                                               This field must be unique for each responder.
                                               This field is required.
-                                            minLength: 1
                                             type: string
                                           priority:
                                             description: |-
@@ -5240,15 +5235,12 @@ spec:
                                               The interval 0-999 is reserved for responders with *.k8s.io suffix.
                                               This field is required.
                                             format: int32
-                                            maximum: 100000
-                                            minimum: 0
                                             type: integer
                                         required:
                                         - name
                                         - priority
                                         type: object
                                         x-kubernetes-map-type: atomic
-                                      maxItems: 10
                                       type: array
                                       x-kubernetes-list-map-keys:
                                       - name
@@ -10089,7 +10081,6 @@ spec:
                                     description: |-
                                       name uniquely identifies this resource claim inside the group.
                                       This field is required. It must be a DNS_LABEL.
-                                    minLength: 1
                                     type: string
                                   resourceClaimName:
                                     description: |-
@@ -10131,12 +10122,10 @@ spec:
                                           All pods within the PodGroup must be colocated within the same domain instance.
                                           Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate.
                                           Examples: "topology.kubernetes.io/rack"
-                                        minLength: 1
                                         type: string
                                     required:
                                     - key
                                     type: object
-                                  maxItems: 1
                                   type: array
                                   x-kubernetes-list-type: atomic
                               type: object
@@ -10163,7 +10152,6 @@ spec:
                                         parallelism for a Job).
                                         If set, it must be a positive integer.
                                       format: int32
-                                      minimum: 1
                                       type: integer
                                   type: object
                               type: object
@@ -10194,12 +10182,10 @@ spec:
                                       All pods within the PodGroup must be colocated within the same domain instance.
                                       Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate.
                                       Examples: "topology.kubernetes.io/rack"
-                                    minLength: 1
                                     type: string
                                 required:
                                 - key
                                 type: object
-                              maxItems: 1
                               type: array
                               x-kubernetes-list-type: atomic
                           type: object
@@ -10229,7 +10215,6 @@ spec:
                                     child groups).
                                     If set, it must be a positive integer.
                                   format: int32
-                                  minimum: 1
                                   type: integer
                               type: object
                           type: object
@@ -10286,12 +10271,10 @@ spec:
                                 All pods within the PodGroup must be colocated within the same domain instance.
                                 Different PodGroups can land on different domain instances even if they derive from the same PodGroupTemplate.
                                 Examples: "topology.kubernetes.io/rack"
-                              minLength: 1
                               type: string
                           required:
                           - key
                           type: object
-                        maxItems: 1
                         type: array
                         x-kubernetes-list-type: atomic
                     type: object
@@ -10326,7 +10309,6 @@ spec:
                               child groups).
                               If set, it must be a positive integer.
                             format: int32
-                            minimum: 1
                             type: integer
                         type: object
                     type: object
@@ -10869,7 +10851,6 @@ spec:
                                             reason is a brief CamelCase machine-parseable reason.
                                             Together with status it forms the unique identity of a condition entry.
                                             Maximum permitted length of a reason is 256 bytes.
-                                          minLength: 1
                                           type: string
                                         status:
                                           description: |-
@@ -10882,13 +10863,11 @@ spec:
                                           - DataLoss
                                           - Degraded
                                           - Inaccessible
-                                          minLength: 1
                                           type: string
                                       required:
                                       - reason
                                       - status
                                       type: object
-                                    maxItems: 16
                                     type: array
                                     x-kubernetes-list-map-keys:
                                     - status
